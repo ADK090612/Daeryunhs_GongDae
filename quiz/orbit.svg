@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 530" fill="none">
+<defs>
+ <linearGradient id="shell" x1=".3" y1="0" x2=".72" y2="1"><stop stop-color="#fff"/><stop offset=".46" stop-color="#ebeefe"/><stop offset=".85" stop-color="#a0acd8"/><stop offset="1" stop-color="#7986be"/></linearGradient>
+ <linearGradient id="shade" x2="1" y2="1"><stop stop-color="#9ba8e2"/><stop offset=".6" stop-color="#515c8b"/><stop offset="1" stop-color="#252d58"/></linearGradient>
+ <linearGradient id="visor" x1=".32" y1="0" x2=".55" y2="1"><stop stop-color="#3c4977"/><stop offset=".44" stop-color="#172344"/><stop offset="1" stop-color="#081126"/></linearGradient>
+ <linearGradient id="sun" x1=".4" y1="0" x2=".63" y2="1"><stop stop-color="#fff29b"/><stop offset=".45" stop-color="#ffdb50"/><stop offset="1" stop-color="#ffae25"/></linearGradient>
+ <radialGradient id="planet" cx=".23" cy=".15" r=".85"><stop stop-color="#b6baff"/><stop offset=".5" stop-color="#8083fa"/><stop offset="1" stop-color="#3b429d"/></radialGradient>
+ <radialGradient id="glow"><stop stop-color="#536af8" stop-opacity=".39"/><stop offset="1" stop-color="#3a4fbc" stop-opacity="0"/></radialGradient>
+ <path id="spark" d="M0-20Q2-2 18 0 2 2 0 20-2 2-18 0-2-2 0-20" fill="#ffe675"/>
+ <g id="boot"><rect x="-24" y="-9" width="58" height="61" rx="24" fill="url(#shade)"/><rect x="-36" y="20" width="81" height="62" rx="27" fill="url(#shell)"/><path d="M-30 71Q0 83 43 62" stroke="#454f81" stroke-width="8" stroke-linecap="round"/><rect x="-29" y="44" width="20" height="7" rx="3.5" fill="#929cc2"/></g>
+</defs>
+<ellipse cx="303" cy="271" rx="287" ry="251" fill="url(#glow)"/>
+<g stroke="#99adff" stroke-width="1.2"><circle cx="304" cy="265" r="209" stroke-opacity=".24" stroke-dasharray="4 9"/><ellipse cx="305" cy="263" rx="291" ry="107" transform="rotate(-28 305 263)" stroke-opacity=".48"/><ellipse cx="296" cy="261" rx="262" ry="147" transform="rotate(28 296 261)" stroke-opacity=".22"/></g>
+<g transform="translate(487 104) rotate(-25)"><circle r="40" fill="url(#planet)"/><path d="M-35 -9C-96-6-69 13 0 13S99-6 35-9" stroke="#afbaff" stroke-width="6" stroke-linecap="round"/><path d="M-23-21Q-14-29-1-29" stroke="#e6e9ff" stroke-width="4" stroke-linecap="round"/></g>
+<use href="#spark" x="131" y="120"/><use href="#spark" transform="translate(475 358) scale(.82)"/><use href="#spark" transform="translate(355 46) scale(.48)"/><use href="#spark" transform="translate(82 413) scale(.56)"/>
+<g fill="#d6e3ff"><circle cx="59" cy="263" r="4"/><circle cx="553" cy="242" r="4"/><circle cx="366" cy="467" r="3"/><circle cx="376" cy="82" r="3"/><circle cx="180" cy="65" r="2.5"/><circle cx="414" cy="410" r="2.5"/><circle cx="129" cy="210" r="2"/></g>
+<!-- Orbital maintenance robot -->
+<g transform="rotate(12 315 265)">
+ <path d="M343 315C479 466 573 314 510 276" stroke="#8494c9" stroke-width="9" stroke-linecap="round"/><path d="M355 315C478 449 558 312 508 279" stroke="#e0e5ff" stroke-width="3"/>
+ <g transform="translate(505 277) rotate(-47)"><rect x="-14" y="-13" width="28" height="31" rx="9" fill="url(#sun)"/><path d="M-7-12v-12M7-12v-12" stroke="#becaff" stroke-width="5" stroke-linecap="round"/></g>
+ <rect x="355" y="256" width="66" height="102" rx="26" fill="url(#shade)"/>
+ <use href="#boot" transform="translate(295 355) rotate(29)"/><use href="#boot" transform="translate(352 352) rotate(-31)"/>
+ <path d="M283 292Q228 337 185 301" stroke="#6471a4" stroke-linecap="round" stroke-width="46"/>
+ <path d="M385 283Q440 301 448 244" stroke="url(#shell)" stroke-linecap="round" stroke-width="47"/>
+ <path d="M426 266L463 272" stroke="#38446c" stroke-width="11" stroke-linecap="round"/>
+ <g transform="translate(442 226) rotate(12)"><rect x="-24" y="-32" width="19" height="45" rx="10" fill="url(#shell)" transform="rotate(-15)"/><rect x="1" y="-34" width="19" height="49" rx="10" fill="url(#shell)" transform="rotate(15)"/><rect x="-27" y="-7" width="56" height="42" rx="19" fill="url(#shell)"/><rect x="-24" y="-4" width="18" height="32" rx="9" transform="rotate(-42)" fill="#fff"/></g>
+ <rect x="251" y="250" width="141" height="126" rx="51" fill="url(#shell)"/>
+ <rect x="273" y="296" width="86" height="52" rx="17" fill="#6876ae"/><rect x="273" y="296" width="86" height="47" rx="15" fill="url(#visor)"/><circle cx="292" cy="319" r="7" fill="#ffdd59"/><path d="M311 312h31m-31 13h18" stroke="#aabaff" stroke-width="5" stroke-linecap="round"/>
+ <path d="M290 129V85" stroke="#c3d0fb" stroke-width="9"/><circle cx="290" cy="77" r="16" fill="url(#sun)"/><circle cx="285" cy="72" r="5" fill="#fff9ca"/>
+ <rect x="166" y="175" width="67" height="85" rx="28" fill="url(#sun)"/>
+ <rect x="183" y="113" width="241" height="173" rx="77" fill="url(#shell)"/>
+ <path d="M221 146Q251 117 336 125" stroke="white" stroke-width="7" stroke-linecap="round"/>
+ <rect x="197" y="148" width="188" height="117" rx="53" fill="#7785b7"/>
+ <rect x="197" y="152" width="183" height="109" rx="50" fill="url(#visor)"/>
+ <path d="M214 192Q221 164 264 164" stroke="#7582b1" stroke-width="6" stroke-linecap="round"/>
+ <rect x="241" y="188" width="18" height="35" rx="9" fill="#9df4ff"/><rect x="316" y="188" width="18" height="35" rx="9" fill="#9df4ff"/>
+ <path d="M273 223Q286 237 300 223" stroke="#9df4ff" stroke-width="6" stroke-linecap="round"/>
+ <rect x="392" y="170" width="46" height="78" rx="23" fill="url(#shade)"/><rect x="405" y="173" width="36" height="70" rx="18" fill="url(#sun)"/>
+</g>
+<g transform="translate(146 344) rotate(-13)">
+ <path d="M-61-48L-30-66H62Q75-66 75-54V39Q75 46 69 50L42 65Z" fill="#ef9f25"/>
+ <path d="M-61-48L-34-66Q-31-68-25-68H64Q73-68 74-61L43-43Z" fill="#fff29a"/>
+ <rect x="-66" y="-51" height="116" width="116" rx="20" fill="url(#sun)" stroke="#ffe681" stroke-width="3"/>
+ <path d="M-29-12C-29-38 15-38 15-14C15 3-7 1-7 16" stroke="#503311" stroke-width="14" stroke-linecap="round"/>
+ <circle cx="-7" cy="39" r="8" fill="#503311"/>
+</g>
+</svg>
