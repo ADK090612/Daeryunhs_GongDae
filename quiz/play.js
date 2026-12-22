@@ -1,4 +1,4 @@
-import {floor,showExhibit,autoClose} from "./floor.js";
+import {floor,showExhibit,autoClose,checkBadge} from "./floor.js?v=4";
 import {phoneURL,visitURL,visitTag,paint,loadReader,readQR} from "./codes.js";
 import {theme} from "./theme.js";
 const app=document.querySelector("#app");
@@ -174,7 +174,7 @@ async function home(){
       }
     }
     if(account&&account.role!=="kiosk"){
-      const {manage}=await import("./manage.js");
+      const {manage}=await import("./manage.js?v=4");
       if(id!==version)return;
       return await manage({staff,account,draw,main,submit,notice,modal,dialog,confirmAction,$,set,esc,icon,roles,home,station:info.station});
     }
@@ -224,7 +224,7 @@ function searchSchools(){
     if(msg?.type==="schoolActive")activity=Date.now();
     if(msg?.type==="schoolClose")dialog.close();
     if(msg?.type==="schoolPicked" && typeof msg.name==="string" && msg.name.length<=60){
-      field.value=msg.name;dialog.close();$("#classroom").focus();
+      field.value=msg.name;dialog.close();$("#grade").focus();
     }
   }
   window.addEventListener("message",receive);
@@ -240,7 +240,8 @@ function register(){
       <button type="button" aria-pressed="false" id="importVisit" aria-label="키오스크 기록 불러오기">키오스크 기록</button>
     </div>`:""}
     <div id="schoolBlock"><label for="school">학교</label><div id="groupRow"><input name="school" id="school" maxlength="60" placeholder="학교 이름" required><button type="button" id="schoolOpen">학교 검색</button></div></div>
-    <div class="pair"><label>반<input id="classroom" name="classroom" inputmode="numeric" pattern="[0-9]{1,6}" placeholder="예) 3" maxlength="6" required></label>
+    <div class="pair classFields"><label>학년<input id="grade" name="grade" inputmode="numeric" pattern="[0-9]{1,2}" maxlength="2" placeholder="예) 2" required></label>
+    <label>반<input id="classroom" name="classroom" inputmode="numeric" pattern="[0-9]{1,6}" placeholder="예) 3" maxlength="6" required></label>
     <label>번호<input name="number" inputmode="numeric" pattern="[0-9]{1,6}" maxlength="6" placeholder="예) 15" required></label></div>
     <label>이름<input name="name" maxlength="32" placeholder="이름" required></label>
     ${phone?`<div id="claimBlock" hidden>
@@ -249,7 +250,7 @@ function register(){
         <button type="button" id="readVisitor">QR 스캔</button></div>
       <p class="minor">기록을 한 번만 옮길 수 있습니다. 옮긴 뒤에는 이 휴대폰에서 이어서 참여하세요.</p>
     </div>`:""}
-    <details><summary>개인정보 수집 및 이용 안내</summary><p>공대 부스는 참가자 확인과 채점, 순위 조회를 위해 학교, 반, 번호, 이름, 참가번호, 답안과 정오, 전시물 방문 기록, 참여 시각과 경로를 저장합니다. 등록 7일 후 첫 서버 요청 시 삭제합니다. 학교 검색 시 학교명만 나이스 조회에 사용합니다. 휴대폰에는 복원용 임의 키가 저장됩니다. 등록을 원하지 않거나 조기 삭제가 필요하면 부스에 문의하세요. 만 14세 미만은 보호자와 부스에 문의하세요.</p></details>
+    <details><summary>개인정보 수집 및 이용 안내</summary><p>공대 부스는 참가자 확인과 채점, 순위 조회를 위해 학교, 학년, 반, 번호, 이름, 참가번호, 답안과 정오, 전시물 방문 기록, 참여 시각과 경로를 저장합니다. 등록 7일 후 첫 서버 요청 시 삭제합니다. 학교 검색 시 학교명만 나이스 조회에 사용합니다. 휴대폰에는 복원용 임의 키가 저장됩니다. 등록을 원하지 않거나 조기 삭제가 필요하면 부스에 문의하세요. 만 14세 미만은 보호자와 부스에 문의하세요.</p></details>
     <p role="alert"></p><button class="primary wide" type="submit">동의하고 시작하기</button></form>`);
   for(const input of main.querySelectorAll('input[inputmode="numeric"]')){
     const clean=()=>{input.value=input.value.normalize("NFKC").replace(/\D/g,"").slice(0,input.maxLength)};
@@ -376,6 +377,7 @@ function finish(){
   const visitor=state.visitor,thank=phone&&state.missions.length>0&&state.missions.every(m=>m.done);
   draw("finish",`<section class="panel center">
     ${thank?`<div class="thanks"><b>미션 모두 완료</b><h2>관람해 주셔서 감사합니다!</h2>
+    <div class="visitMarks" aria-label="완료한 전시 미션">${state.missions.map(m=>`<span aria-label="${esc(m.title)} 완료">${m.index+1}${checkBadge}</span>`).join("")}</div>
     <p>선물 수령대에서 관리자에게 아래 QR 코드를 보여 주고 선물을 받으세요.</p></div>`:"<h2>퀴즈 결과</h2>"}
     <strong class="score">${state.score} / ${state.total}점</strong>
     <div class="marks">${state.marks.map((x,i)=>`<span class="${x?"yes":"no"}">${i+1}번 ${x?"정답":"오답"}</span>`).join("")}</div>
@@ -425,6 +427,8 @@ document.addEventListener("visibilitychange",async()=>{
 });
 window.addEventListener("pageshow",e=>{if(e.persisted)home()});
 home();
+
+
 
 
 

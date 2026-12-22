@@ -213,4 +213,13 @@ body[data-mode=phone] .copy h1{font-size:clamp(2.5rem,10.5vw,3.7rem)}
 body[data-mode=phone] .mast .brand span{font-size:.85rem}}
 @media(max-width:345px){.plan .pin{width:30px}.edge div{padding:2px 0}.gift{font-size:.78rem}.door,.exit{padding:2px;font-size:.72rem;right:1%}.panel,dialog{padding:16px}}
 @media(max-height:650px){body[data-mode=phone] .hero{gap:10px;padding-block:18px}body[data-mode=phone] .copy h1{font-size:2.35rem}}
+.classFields{grid-template-columns:repeat(3,minmax(0,1fr))}
+.classFields input{padding-inline:clamp(8px,2.6vw,15px)}
+@media(max-width:400px){.classFields{gap:8px}.classFields input::placeholder{font-size:.92rem}}
+.exhibitPopup .bar{gap:9px}.exhibitPopup .icon{flex:none}
+.pin.visited,.visitMarks span{position:relative;overflow:visible;background:var(--paper);color:var(--ink);border:1.7px solid #20ac6d}
+.checkBadge{position:absolute;bottom:-2px;right:-2px;width:17px!important;height:17px!important;background:#07834e;color:white;stroke:white;stroke-width:2.8;border:1px solid var(--paper);border-radius:50%;pointer-events:none}
+.visitMarks{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:14px auto 20px}
+.visitMarks span{display:grid;place-items:center;width:35px;height:35px;border-radius:50%;font-size:1rem;font-weight:650}
+.pin.visited,.visitMarks span{padding:0 4px 2px 0}
 

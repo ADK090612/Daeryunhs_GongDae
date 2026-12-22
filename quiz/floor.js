@@ -1,10 +1,11 @@
 export const locations=["실내 · 안쪽 왼편","실내 · 안쪽 오른편","실내 · 입구 쪽 왼편","실내 · 입구 쪽 오른편","실외 · 출구 오른편"];
 const escape=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+export const checkBadge='<svg class="checkBadge" aria-hidden="true" viewBox="0 0 20 20"><path d="m5 10 3.2 3.2L15 6.4"/></svg>';
 export function floor(root,items,{progress=false,focus=-1,scan=null}={}){
   if(!items?.length){root.replaceChildren();return}
   const word=(m)=>progress?m.label:m.title;
   const num=(m,i)=>Number.isInteger(m.index)?m.index+1:i+1;
-  const pins=place=>items.map((m,i)=>m.spot===place?`<button type="button" data-pin="${i}" class="pin${m.done?" visited":""}" aria-haspopup="dialog" aria-label="${num(m,i)}번 ${escape(word(m))}${progress?(m.done?", 완료":", 미방문"):""}">${num(m,i)}</button>`:"").join("");
+  const pins=place=>items.map((m,i)=>m.spot===place?`<button type="button" data-pin="${i}" class="pin${m.done?" visited":""}" aria-haspopup="dialog" aria-label="${num(m,i)}번 ${escape(word(m))}${progress?(m.done?", 완료":", 미방문"):""}">${num(m,i)}${m.done?checkBadge:""}</button>`:"").join("");
   root.innerHTML=`<div class="plan" role="group" aria-label="전시 배치도">
     <div class="inroom"><b>내부</b>
       <div class="edge upper"><div>${pins(0)}</div><div>${pins(1)}</div></div>
@@ -79,7 +80,7 @@ export function showExhibit(pin,m,progress=false,scan=null){
     if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)popup.close();
   };
   popup.addEventListener("close",()=>{popup.remove();if(pin.isConnected&&!document.querySelector("dialog[open] video"))pin.focus({preventScroll:true})},{once:true});
-  (pin.closest("dialog")||pin.parentElement).append(popup);
+  (pin.closest("dialog")||document.body).append(popup);
   popup.showModal();
   if(!pin.closest("dialog"))autoClose(popup);
 }
@@ -103,6 +104,8 @@ export function autoClose(panel){
   },{once:true});
   restart();
 }
+
+
 
 
 

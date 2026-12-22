@@ -1,5 +1,5 @@
 import "./quiz/theme.js";
-import {floor,autoClose} from "./quiz/floor.js";
+import {floor,autoClose} from "./quiz/floor.js?v=4";
 const $=id=>document.getElementById(id);
 function menu(open){
   $("menu").setAttribute("aria-expanded",String(open));$("nav").classList.toggle("open",open);
@@ -39,5 +39,3 @@ async function list(){
   }
 }
 list();
-
-
