@@ -195,4 +195,22 @@ select{appearance:none;padding-right:44px;background-image:linear-gradient(45deg
 .thanks h2{margin:10px auto 14px;line-height:1.25;font-size:clamp(1.6rem,6vw,2.1rem)}
 .thanks p{font-size:1.07rem;max-width:340px;margin-inline:auto;line-height:1.5}
 @media(max-height:490px){.explain{margin-top:6px;min-height:36px;padding:7px 14px}}
+body[data-mode=phone] .hero{display:flex;flex-direction:column;justify-content:center;gap:clamp(12px,4svh,36px);padding:clamp(24px,6svh,54px) clamp(16px,4.8vw,32px);text-align:center}
+body[data-mode=phone] .copy{padding:0}
+body[data-mode=phone] .copy h1{font-size:clamp(2.5rem,10.5vw,3.7rem)}
+#visitorPlan{width:100%;max-width:475px;text-align:left}
+#visitorPlan:empty{display:none}
+#visitorPlan .plan{margin:30px auto 12px}
+#visitorPlan .pin{background:var(--ink);color:var(--paper)}
+#visitorPlan .plan b{font-weight:620}
+#visitorPlan .gift,#missionPlan .gift{font-size:.78rem}
+#visitorPlan .door,#visitorPlan .exit,#missionPlan .door,#missionPlan .exit{font-size:.77rem;padding:2px 3px;right:1%}
+#importToggle{gap:7px}
+#importToggle button{padding-inline:6px;font-size:.98rem}
+@media(max-width:400px){#groupRow button,#visitorInput button{font-size:.94rem;padding-inline:10px}
+#visitorPlan .edge,.missions .edge,#mapDialog .edge{left:2.5%;width:73%;gap:0;padding:3px 0}
+.edge div{padding:2px}.plan .pin{width:34px}
+body[data-mode=phone] .mast .brand span{font-size:.85rem}}
+@media(max-width:345px){.plan .pin{width:30px}.edge div{padding:2px 0}.gift{font-size:.78rem}.door,.exit{padding:2px;font-size:.72rem;right:1%}.panel,dialog{padding:16px}}
+@media(max-height:650px){body[data-mode=phone] .hero{gap:10px;padding-block:18px}body[data-mode=phone] .copy h1{font-size:2.35rem}}
 

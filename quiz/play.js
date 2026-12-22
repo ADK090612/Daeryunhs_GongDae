@@ -114,7 +114,7 @@ function header(){
   const admin=screen==="admin", kiosk=!phone && screen==="home";
   const wordmark="<b>0:</b> 공대";
   $("header").innerHTML=`<div class="mast"><div class="brand">${phone?`<a href="../" aria-label="공대 홈">${wordmark}</a>`:kiosk?`<button id="brand" aria-label="공대" type="button">${wordmark}</button>`:`<strong>${wordmark}</strong>`}<span>대륜고등학교</span></div>
-    <div class="tools">${screen==="home"&&info?.exhibits?.length?'<button class="quiet" id="showMap">배치도</button>':""}<button class="quiet" id="theme"></button>
+    <div class="tools">${!phone&&screen==="home"&&info?.exhibits?.length?'<button class="quiet" id="showMap">배치도</button>':""}<button class="quiet" id="theme"></button>
     ${kiosk?`<button id="full" class="icon" title="전체 화면" aria-label="전체 화면">${icon("full")}</button>`:""}
     ${admin?`<button id="exit" class="quiet" aria-label="로그아웃">${icon("logout")}<span>로그아웃</span></button>`:""}</div></div>`;
   theme();set("full",expand);
@@ -184,16 +184,17 @@ async function home(){
       <div class="copy">
         ${exhibit?`<div class="eyebrow">${esc(info.title)} ${canPlay?`· ${info.kioskTotal}문항`:""}</div>`:""}
         <h1 id="heading" class="${(exhibit?.title||quiz.title).length>8?"long":""}">${esc(exhibit?.title||info.title)}</h1>
-        ${exhibit?`<button id="description" class="explain">설명 보기 <span aria-hidden="true">↗</span></button>`:`<p class="count">총 ${quiz.total}문항</p>`}
+        ${exhibit?`<button id="description" class="explain">설명 보기 <span aria-hidden="true">↗</span></button>`:`<p class="count">${phone&&quiz.exhibits?.length?`전시 ${quiz.exhibits.length}곳 · `:""}총 ${quiz.total}문항</p>`}
         ${info.enabled?"":'<p>참여 마감</p>'}
       </div>
-      ${phone?"":`<div class="station"><button class="qrTile" id="enlargeStation" aria-label="참여 QR 확대"><canvas id="stationCode"></canvas></button>
+      ${phone?'<div id="visitorPlan"></div>':`<div class="station"><button class="qrTile" id="enlargeStation" aria-label="참여 QR 확대"><canvas id="stationCode"></canvas></button>
         </div>`}
     </section><div class="choices">
       ${phone?`<button class="primary" id="begin" ${disabled}>미션 시작하기</button>`:
       `${canPlay?`<button class="primary" id="begin" ${disabled}>${icon("kiosk")}키오스크로 풀기</button>`:""}
       <button class="${canPlay?"secondary":"primary"}" id="mobile" ${disabled}>${icon("phone")}미션 및 선물 받기</button>`}
     </div>`);
+    if(phone)floor($("#visitorPlan"),quiz.exhibits,{scan:register});
     if(!phone){
       set("description",e=>showExhibit(e.currentTarget,exhibit));
       set("enlargeStation",qr);paint($("#stationCode"),visitURL(quiz.station,exhibit?.tag)).catch(e=>notice(e.message));
@@ -236,10 +237,10 @@ function register(){
     <div class="bar"><h2>참가자 정보</h2><button class="icon" id="back" type="button" aria-label="처음으로">${icon("x")}</button></div>
     ${phone?`<div id="importToggle" class="tools">
       <button type="button" class="selected" aria-pressed="true" id="newVisit">처음 참여</button>
-      <button type="button" aria-pressed="false" id="importVisit">키오스크 기록 불러오기</button>
+      <button type="button" aria-pressed="false" id="importVisit" aria-label="키오스크 기록 불러오기">키오스크 기록</button>
     </div>`:""}
     <div id="schoolBlock"><label for="school">학교</label><div id="groupRow"><input name="school" id="school" maxlength="60" placeholder="학교 이름" required><button type="button" id="schoolOpen">학교 검색</button></div></div>
-    <div class="pair"><label>반<input id="classroom" name="classroom" placeholder="예) 2학년 3반" maxlength="12" required></label>
+    <div class="pair"><label>반<input id="classroom" name="classroom" inputmode="numeric" pattern="[0-9]{1,6}" placeholder="예) 3" maxlength="6" required></label>
     <label>번호<input name="number" inputmode="numeric" pattern="[0-9]{1,6}" maxlength="6" placeholder="예) 15" required></label></div>
     <label>이름<input name="name" maxlength="32" placeholder="이름" required></label>
     ${phone?`<div id="claimBlock" hidden>
@@ -250,6 +251,17 @@ function register(){
     </div>`:""}
     <details><summary>개인정보 수집 및 이용 안내</summary><p>공대 부스는 참가자 확인과 채점, 순위 조회를 위해 학교, 반, 번호, 이름, 참가번호, 답안과 정오, 전시물 방문 기록, 참여 시각과 경로를 저장합니다. 등록 7일 후 첫 서버 요청 시 삭제합니다. 학교 검색 시 학교명만 나이스 조회에 사용합니다. 휴대폰에는 복원용 임의 키가 저장됩니다. 등록을 원하지 않거나 조기 삭제가 필요하면 부스에 문의하세요. 만 14세 미만은 보호자와 부스에 문의하세요.</p></details>
     <p role="alert"></p><button class="primary wide" type="submit">동의하고 시작하기</button></form>`);
+  for(const input of main.querySelectorAll('input[inputmode="numeric"]')){
+    const clean=()=>{input.value=input.value.normalize("NFKC").replace(/\D/g,"").slice(0,input.maxLength)};
+    input.oninput=e=>{if(!e.isComposing)clean()};
+    input.oncompositionend=clean;
+    input.onpaste=e=>{
+      if(!e.clipboardData)return;
+      const digits=e.clipboardData.getData("text").normalize("NFKC").replace(/\D/g,"");
+      e.preventDefault();
+      input.setRangeText(digits,input.selectionStart,input.selectionEnd,"end");clean();
+    };
+  }
   let importing=false;
   function mode(claim){
     importing=claim;
@@ -413,6 +425,7 @@ document.addEventListener("visibilitychange",async()=>{
 });
 window.addEventListener("pageshow",e=>{if(e.persisted)home()});
 home();
+
 
 
 

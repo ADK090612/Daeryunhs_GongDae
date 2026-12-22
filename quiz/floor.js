@@ -32,7 +32,7 @@ export function showExhibit(pin,m,progress=false,scan=null){
     </div><h2>${escape(m.title)}</h2>
     <div class="deck" aria-live="polite"></div>
     ${slides.length?`<div class="pager bar"><button type="button" data-prev>이전</button><span></span><button type="button" data-next>다음</button></div>`:""}
-    ${progress&&!m.done&&scan?`<button type="button" data-scan class="wide primary">전시물 QR 스캔</button>`:""}`;
+    ${m.required&&!m.done&&scan?`<button type="button" data-scan class="wide primary">${progress?"전시물 QR 스캔":"미션 시작하기"}</button>`:""}`;
   const deck=popup.querySelector(".deck");
   let page=0,start;
   function update(n){
@@ -44,7 +44,7 @@ export function showExhibit(pin,m,progress=false,scan=null){
         ${m.required||m.details?`<section class="taskInfo">
           <div class="bar"><strong>${escape(m.required?m.label||m.title+" 방문하기":"관람 안내")}</strong>${progress?`<small>${m.done?"완료":"미방문"}</small>`:""}</div>
           ${m.details&&m.details!==m.intro?`<p>${escape(m.details)}</p>`:""}
-          ${progress&&!m.done?'<p class="visitHint">전시물로 이동해 체험한 뒤, 그곳의 QR 코드를 스캔해 주세요.</p>':""}
+          ${(progress||scan)&&m.required&&!m.done?'<p class="visitHint">전시물로 이동해 체험한 뒤, 그곳의 QR 코드를 스캔해 주세요.</p>':""}
         </section>`:""}`;
     }else{
       const s=slides[n-1];
@@ -103,5 +103,6 @@ export function autoClose(panel){
   },{once:true});
   restart();
 }
+
 
 
