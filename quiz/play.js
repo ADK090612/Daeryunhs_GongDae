@@ -3,7 +3,8 @@ import {phoneURL,visitURL,visitTag,paint,loadReader,readQR} from "./codes.js";
 import {theme} from "./theme.js";
 const app=document.querySelector("#app");
 const phone=document.body.dataset.mode==="phone";
-const base=phone?"https://drhs-gd-quiz-2026.giftedwolf16.chatgpt.site":"";
+const pagesKiosk=!phone&&location.origin===new URL(phoneURL).origin;
+const base=phone||pagesKiosk?"https://drhs-gd-quiz-2026.giftedwolf16.chatgpt.site":"";
 const randomKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,"0")).join("");
 const deviceKey=(()=>{
   if(phone)return;
@@ -50,8 +51,8 @@ function notice(msg){
 async function api(action,data={},device=false){
   let res,json;
   try{
-    res=await fetch(base+(device?"/api/device":"/api/play"),{method:"POST",credentials:phone?"omit":"same-origin",
-      headers:{"Content-Type":"application/json"},body:JSON.stringify({...data,action}),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(15000)});
+    res=await fetch(base+(device?"/api/device":"/api/play"),{method:"POST",credentials:pagesKiosk?"include":phone?"omit":"same-origin",
+      headers:{"Content-Type":"application/json",...(pagesKiosk?{"X-GD-Kiosk":"1"}:{})},body:JSON.stringify({...data,action}),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(15000)});
     json=await res.json();
   }catch{throw Error("서버에 연결할 수 없습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.")}
   if(!res.ok){
@@ -90,7 +91,9 @@ async function logout(){
 // Match drhs_kiosk: five logo taps to sign in, seven title taps to leave full screen.
 const root=document.documentElement;
 const fullElement=()=>document.fullscreenElement||document.webkitFullscreenElement;
+let resetQrTaps=()=>{};
 function fullLayout(active){
+  if(active!==root.classList.contains("immersive"))resetQrTaps();
   root.classList.toggle("immersive",active);
   if(active)window.scrollTo(0,0);
 }
@@ -111,6 +114,11 @@ function multiTap(n,gap,callback){
   let taps=0,last=0;
   return ()=>{const time=Date.now();taps=time-last>gap?1:taps+1;last=time;if(taps===n){taps=0;callback()}};
 }
+function openMap(){
+  modal("전시 배치도",'<div id="mapDialog"></div>');
+  floor($("#mapDialog"),info.exhibits,{focus:info.exhibit?.index??-1});
+  autoClose(dialog);
+}
 function header(){
   const admin=screen==="admin", kiosk=!phone && screen==="home";
   const wordmark="<b>0:</b> 공대";
@@ -119,7 +127,7 @@ function header(){
     ${kiosk?`<button id="full" class="icon" title="전체 화면" aria-label="전체 화면">${icon("full")}</button>`:""}
     ${admin?`<button id="exit" class="quiet" aria-label="로그아웃">${icon("logout")}<span>로그아웃</span></button>`:""}</div></div>`;
   theme();set("full",expand);
-  set("showMap",()=>{modal("전시 배치도",'<div id="mapDialog"></div>');floor($("#mapDialog"),info.exhibits,{focus:info.exhibit?.index??-1});autoClose(dialog)});
+  set("showMap",openMap);
   set("brand",multiTap(5,1600,login));
   set("exit",()=>confirmAction("로그아웃할까요?","이 기기의 관리자 세션을 종료합니다.","로그아웃",logout));
 }
@@ -132,12 +140,43 @@ function login(){
     <p class="minor">기기 번호 ${esc(info.station)}</p><form autocomplete="off" id="auth"><label>아이디<input name="username" autocapitalize="off" maxlength="32" required autofocus></label>
     <label>비밀번호<input type="password" name="password" maxlength="128" autocomplete="off" required></label><p role="alert"></p>
     <button type="submit" class="primary wide">로그인</button></form>`);
-  submit($("#auth"),async d=>{const data=await staff("login",d);account=data.account;home()});
+  submit($("#auth"),async d=>{const data=await staff("login",d);if(pagesKiosk&&!(await staff("session")).account)throw Error("로그인을 유지할 수 없습니다. 브라우저의 사이트 데이터 설정을 확인해 주세요.");account=data.account;home()});
+}
+function bindKioskQR(){
+  const tile=$("#enlargeStation");
+  let count=0,timer;
+  resetQrTaps=()=>{clearTimeout(timer);count=0};
+  tile.onclick=async()=>{
+    if(!root.classList.contains("immersive"))return qr();
+    clearTimeout(timer);
+    if(++count===5){
+      resetQrTaps();
+      await leave();
+      if(tile.isConnected&&!dialog.open)login();
+      return;
+    }
+    // Keep the QR still throughout a multi-tap gesture.
+    timer=setTimeout(()=>{
+      const single=count===1;
+      resetQrTaps();
+      if(single&&tile.isConnected&&!dialog.open)qr();
+    },count===1?550:1000);
+  };
 }
 function qr(){
+  resetQrTaps();
   modal("미션 및 선물 받기",'<canvas class="qr" id="largeCode" aria-label="참여 QR 코드"></canvas>');
   autoClose(dialog);
-  paint($("#largeCode"),visitURL(info.station,info.exhibit?.tag)).catch(e=>{dialog.close();notice(e.message)});
+  const code=$("#largeCode");
+  if(!phone&&root.classList.contains("immersive")){
+    code.style.touchAction="manipulation";
+    code.onclick=multiTap(5,1000,async()=>{
+      dialog.close();
+      await leave();
+      if(screen==="home"&&!dialog.open)login();
+    });
+  }
+  paint(code,visitURL(info.station,info.exhibit?.tag)).catch(e=>{if(code.isConnected){dialog.close();notice(e.message)}});
 }
 const passKey="gd-quiz-mobile-v2";
 function remember(value){
@@ -175,9 +214,9 @@ async function home(){
       }
     }
     if(account&&account.role!=="kiosk"){
-      const {manage}=await import("./manage.js?v=6");
+      const {manage}=await import("./manage.js?v=14");
       if(id!==version)return;
-      return await manage({staff,account,draw,main,submit,notice,modal,dialog,confirmAction,$,set,esc,icon,roles,home,station:info.station});
+      return await manage({base,staff,account,draw,main,submit,notice,modal,dialog,confirmAction,$,set,esc,icon,roles,home,deviceKey,logout,station:info.station});
     }
     const disabled=quiz.enabled?"":"disabled";
     const exhibit=info.exhibit,canPlay=info.kioskTotal>0;
@@ -185,20 +224,22 @@ async function home(){
       <div class="copy">
         ${exhibit?`<div class="eyebrow">${esc(info.title)} ${canPlay?`· ${info.kioskTotal}문항`:""}</div>`:""}
         <h1 id="heading" class="${(exhibit?.title||quiz.title).length>8?"long":""}">${esc(exhibit?.title||info.title)}</h1>
-        ${exhibit?`<button id="description" class="explain">설명 보기 <span aria-hidden="true">↗</span></button>`:`<p class="count">${phone&&quiz.exhibits?.length?`전시 ${quiz.exhibits.length}곳 · `:""}총 ${quiz.total}문항</p>`}
+        ${exhibit?`<button id="description" class="explain">설명 보기 <span aria-hidden="true">↗</span></button>`:`<p class="count">${phone&&quiz.exhibits?.length?`전시 ${quiz.exhibits.length}곳 · `:""}${phone?`총 ${quiz.total}문항`:`공통 ${info.kioskTotal}문항`}</p>`}
+        ${!phone&&quiz.exhibits?.length?`<button id="fullMap" type="button" class="explain" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/></svg>전시 배치도</button>`:""}
         ${info.enabled?"":'<p>참여 마감</p>'}
       </div>
       ${phone?'<div id="visitorPlan"></div>':`<div class="station"><button class="qrTile" id="enlargeStation" aria-label="참여 QR 확대"><canvas id="stationCode"></canvas></button>
         </div>`}
     </section><div class="choices">
       ${phone?`<button class="primary" id="begin" ${disabled}>미션 시작하기</button>`:
-      `${canPlay?`<button class="primary" id="begin" ${disabled}>${icon("kiosk")}키오스크로 풀기</button>`:""}
-      <button class="${canPlay?"secondary":"primary"}" id="mobile" ${disabled}>${icon("phone")}미션 및 선물 받기</button>`}
+      `<button class="primary" id="mobile" ${disabled}>${icon("phone")}미션 및 선물 받기</button>
+      ${canPlay?`<button class="secondary" id="begin" ${disabled}>${icon("kiosk")}키오스크에서 풀기</button>`:""}`}
     </div>`);
     if(phone)floor($("#visitorPlan"),quiz.exhibits,{scan:register});
     if(!phone){
+      set("fullMap",openMap);
       set("description",e=>showExhibit(e.currentTarget,exhibit));
-      set("enlargeStation",qr);paint($("#stationCode"),visitURL(quiz.station,exhibit?.tag)).catch(e=>notice(e.message));
+      bindKioskQR();paint($("#stationCode"),visitURL(quiz.station,exhibit?.tag)).catch(e=>notice(e.message));
     }
     set("begin",register);set("mobile",qr);
     const back=multiTap(7,1350,leave),auth=multiTap(5,1600,login);
@@ -238,7 +279,7 @@ function register(){
     <div class="bar"><h2>참가자 정보</h2><button class="icon" id="back" type="button" aria-label="처음으로">${icon("x")}</button></div>
     ${phone?`<div id="importToggle" class="tools">
       <button type="button" class="selected" aria-pressed="true" id="newVisit">처음 참여</button>
-      <button type="button" aria-pressed="false" id="importVisit" aria-label="키오스크 기록 불러오기">키오스크 기록</button>
+      <button type="button" aria-pressed="false" id="importVisit" aria-label="기록 불러오기">기록 불러오기</button>
     </div>`:""}
     <div id="schoolBlock"><label for="school">학교</label><div id="groupRow"><input name="school" id="school" maxlength="60" placeholder="학교 이름" required><button type="button" id="schoolOpen">학교 검색</button></div></div>
     <div class="pair classFields"><label>학년<input id="grade" name="grade" inputmode="numeric" pattern="[0-9]{1,2}" maxlength="2" placeholder="예) 2" required></label>
@@ -246,10 +287,10 @@ function register(){
     <label>번호<input name="number" inputmode="numeric" pattern="[0-9]{1,6}" maxlength="6" placeholder="예) 15" required></label></div>
     <label>이름<input name="name" maxlength="32" placeholder="이름" required></label>
     ${phone?`<div id="claimBlock" hidden>
-      <label for="visitor">키오스크 참가번호</label>
-      <div id="visitorInput"><input id="visitor" name="visitor" inputmode="numeric" placeholder="9자리" pattern="[0-9]{9}" maxlength="9" disabled>
-        <button type="button" id="readVisitor">QR 스캔</button></div>
-      <p class="minor">기록을 한 번만 옮길 수 있습니다. 옮긴 뒤에는 이 휴대폰에서 이어서 참여하세요.</p>
+      <p id="recordHint" role="status">키오스크 결과 QR 또는 기존 기기의 ‘기록 옮기기’ QR을 확인하세요.</p>
+      <div class="actions"><button type="button" id="readVisitor">QR 스캔</button><button type="button" id="photoVisitor">QR 사진</button></div>
+      <input type="file" id="recordImage" accept="image/*" hidden>
+      <p class="minor">기록을 옮기면 이전 기기에서는 참여가 종료됩니다.</p>
     </div>`:""}
     <details><summary>개인정보 수집 및 이용 안내</summary><p>공대 부스는 참가자 확인과 채점, 순위 조회를 위해 학교, 학년, 반, 번호, 이름, 참가번호, 답안과 정오, 전시물 방문 기록, 종이비행기 이벤트 기록, 참여 시각과 경로를 저장합니다. 등록 7일 후 첫 서버 요청 시 삭제합니다. 학교 검색 시 학교명만 나이스 조회에 사용합니다. 휴대폰에는 복원용 임의 키가 저장됩니다. 등록을 원하지 않거나 조기 삭제가 필요하면 부스에 문의하세요. 만 14세 미만은 보호자와 부스에 문의하세요.</p></details>
     <p role="alert"></p><button class="primary wide" type="submit">동의하고 시작하기</button></form>`);
@@ -264,12 +305,21 @@ function register(){
       input.setRangeText(digits,input.selectionStart,input.selectionEnd,"end");clean();
     };
   }
-  let importing=false;
+  let importing=false,record;
+  function acceptRecord(code){
+    if(id!==version)return false;
+    const badge=/^GDQ1-(\d{9})$/.exec(code);
+    const move=/^GDM1-(\d{9})-([a-f0-9]{64})$/.exec(code);
+    if(!badge&&!move)return false;
+    record=move?{visitor:move[1],move:move[2]}:{visitor:badge[1]};
+    $("#recordHint").textContent=move?"기기 이전 QR 인식 완료":"결과 QR 인식 완료";
+    $("#register [role=alert]").textContent="";
+    return true;
+  }
   function mode(claim){
     importing=claim;
     $("#schoolBlock").hidden=$("#school").disabled=claim;
-    $("#claimBlock").hidden=$("#visitor").disabled=!claim;
-    $("#visitor").required=claim;
+    $("#claimBlock").hidden=!claim;
     for(const id of ["newVisit","importVisit"]){
       const on=(id==="importVisit")===claim;
       $("#"+id).classList.toggle("selected",on);$("#"+id).setAttribute("aria-pressed",String(on));
@@ -278,12 +328,27 @@ function register(){
     $("#register [type='submit']").textContent=claim?"동의하고 기록 불러오기":"동의하고 시작하기";
   }
   set("newVisit",()=>mode(false));set("importVisit",()=>mode(true));
-  set("readVisitor",()=>scanMission(true));
+  set("readVisitor",()=>scanMission(acceptRecord));
+  if(phone){
+    const picker=$("#recordImage");
+    set("photoVisitor",()=>picker.click());
+    picker.onchange=async()=>{
+      const file=picker.files[0];if(!file)return;
+      let image;
+      try{
+        const reader=await loadReader();
+        image=await createImageBitmap(file);
+        if(!acceptRecord(readQR(document.createElement("canvas"),reader,image,image.width,image.height)))notice("기록을 옮길 QR 사진을 확인하세요.");
+      }catch{notice("사진을 읽지 못했습니다. QR 스캔을 이용하세요.")}
+      finally{image?.close();picker.value=""}
+    };
+  }
   set("back",home);set("schoolOpen",searchSchools);
   $("#school").onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();searchSchools()}};
   const id=version;
   submit($("#register"),async d=>{
-    const a=await api(importing?"claim":"start",{...d,consent:true,revision:info.revision,modified:info.modified,ticket,source,deviceKey,station:originStation});
+    if(importing&&!record)throw Error("결과 QR 또는 기기 이전 QR을 스캔하거나 사진에서 선택하세요.");
+    const a=await api(importing?"claim":"start",{...d,...(importing?record:{}),consent:true,revision:info.revision,modified:info.modified,ticket,source,deviceKey,station:originStation});
     if(version===id){state=a;remember(a);enter()}
   });
 }
@@ -339,6 +404,29 @@ function bindFlight(){
     try{await paint($("#flightQR"),"GDQ1-"+visitor)}catch{box.textContent="참가번호로 조회하세요."}
   });
 }
+function bindTransfer(){
+  if(!phone)return;
+  const current=ticket||savedTicket();
+  const button=document.createElement("button");
+  button.type="button";button.className="quiet wide add";button.textContent="기록 옮기기";
+  main.firstElementChild.append(button);
+  button.onclick=async()=>{
+    const id=version;
+    button.disabled=true;
+    try{
+      const data=await api("transfer",{source,ticket:current});
+      if(id!==version)return;
+      modal("기록 옮기기",`<p>새 기기에서 ‘기록 불러오기’를 누르고 아래 QR을 스캔하세요.</p>
+        <canvas id="moveQR" class="qr" aria-label="기기 이전 QR"></canvas>
+        <p class="minor" id="moveTime">5분간 한 번만 사용할 수 있습니다. 다른 사람에게 공유하지 마세요.</p>`);
+      const canvas=$("#moveQR");
+      const expiry=setTimeout(()=>{if(canvas.isConnected){canvas.hidden=true;$("#moveTime").textContent="시간이 만료됐습니다. 다시 발급하세요."}},Math.min(300000,Math.max(0,data.until-Date.now())));
+      dialog.addEventListener("close",()=>clearTimeout(expiry),{once:true});
+      await paint(canvas,"GDM1-"+data.id+"-"+data.move);
+    }catch(e){if(id===version){dialog.close();notice(e.message);if(e.status===404)home()}}
+    finally{button.disabled=false}
+  };
+}
 function missions(){
   const done=state.missions.filter(m=>m.done).length;
   draw("missions",`<section class="panel">
@@ -348,13 +436,13 @@ function missions(){
     <button id="visit" class="wide primary">${icon("qr")}전시물 QR 스캔</button>
     ${flightButton()}
     <div class="bar add"><small>참가번호 ${esc(state.visitor)}</small><button id="signout" class="quiet">로그아웃</button></div></section>`);
-  bindFlight();
+  bindFlight();bindTransfer();
   floor($("#missionPlan"),state.missions,{progress:true,scan:()=>scanMission()});
   set("signout",()=>confirmAction("로그아웃할까요?","이 기기에서 이어서 참여할 수 없게 됩니다.","로그아웃",()=>{remember(null);home()}));
   set("visit",()=>scanMission());
 }
-async function scanMission(badge=false){
-  modal(badge?"키오스크 참가자 QR 스캔":"전시물 QR 스캔",'<video id="lens" playsinline muted></video><p id="scanHint" role="status">카메라 연결 중…</p>');
+async function scanMission(badge=null){
+  modal(badge?"기록 불러오기":"전시물 QR 스캔",'<video id="lens" playsinline muted></video><p id="scanHint" role="status">카메라 연결 중…</p>');
   const video=$("#lens"),hint=$("#scanHint"),canvas=document.createElement("canvas");
   let timer,stream,closed=false;
   const stop=()=>{closed=true;clearTimeout(timer);stream?.getTracks().forEach(t=>t.stop());video.srcObject=null};
@@ -370,9 +458,8 @@ async function scanMission(badge=false){
         const code=readQR(canvas,reader,video,video.videoWidth,video.videoHeight);
         if(code){
           if(badge){
-            const found=/^GDQ1-(\d{9})$/.exec(code);
-            if(found){stop();dialog.close();$("#visitor").value=found[1];return}
-            hint.textContent="키오스크 결과 화면의 QR을 스캔하세요.";
+            if(badge(code)){stop();dialog.close();return}
+            hint.textContent="결과 QR 또는 기기 이전 QR을 스캔하세요.";
           }else{
           const tag=visitTag(code);
           if(tag){stop();dialog.close();visit(tag);return}
@@ -383,7 +470,7 @@ async function scanMission(badge=false){
       timer=setTimeout(check,220);
     }
     check();
-  }catch{stop();video.hidden=true;hint.textContent=badge?"참가번호를 직접 입력하세요.":"카메라 권한을 허용하거나 휴대폰 카메라로 QR을 스캔하세요."}
+  }catch{stop();video.hidden=true;hint.textContent=badge?"창을 닫고 QR 사진을 선택하세요.":"카메라 권한을 허용하거나 휴대폰 카메라로 QR을 스캔하세요."}
 }
 function question(){
   if(state.locked)return missions();
@@ -399,6 +486,7 @@ function question(){
     ${q.type==="short"?`<label>단답형<input name="answer" required maxlength="120" placeholder="답을 입력하세요" autocapitalize="off"></label>`:
     `<fieldset class="answers"><legend></legend>${q.options.map((v,i)=>`<label><input type="radio" name="answer" value="${i}" required><b>${i+1}</b><span>${esc(v)}</span></label>`).join("")}</fieldset>`}
     <p role="alert"></p><button class="primary wide" type="submit">${q.exhibit?"답안 제출":n===state.total?"제출하고 결과 보기":"제출하고 다음 문제"}</button></form>`);
+  bindTransfer();
   if(q.image){
     set("enlarge",()=>modal("문제 이미지",`<img class="zoom" src="${base}/api/photo/${esc(q.image)}" alt="${esc(q.alt||"문제 이미지")}">`));
     $("#enlarge img").onerror=()=>{$("#enlarge").textContent="이미지 다시 불러오기";set("enlarge",question)};
@@ -425,7 +513,7 @@ function finish(){
     ${flightButton()}
     <button class="primary wide" id="done">${phone?"로그아웃":"처음으로"}</button>
     ${phone?"":'<p class="minor" id="countdown">30초 후 자동 종료</p>'}</section>`);
-  bindFlight();
+  bindFlight();bindTransfer();
   const canvas=$("#badge");
   paint(canvas,"GDQ1-"+visitor).catch(()=>{canvas.hidden=true});
   reset();set("done",()=>phone?confirmAction("로그아웃할까요?","이 기기에서 참가번호와 결과를 다시 열 수 없게 됩니다.","로그아웃",()=>{remember(null);home()}):home());
@@ -444,15 +532,21 @@ setInterval(async()=>{
   if(polling||screen==="loading"||document.hidden)return;
   const id=version;polling=true;
   try{
+    if(phone&&["missions","question","finish"].includes(screen)){
+      const active=ticket||savedTicket();
+      if(active)try{await api("resume",{source,ticket:active})}catch(e){
+        if(e.status===404&&version===id){if(savedTicket()===active)remember(null);await home();notice("기록이 이전되었거나 만료되었습니다.")}
+      }
+    }
     if(account){
       const result=await staff("session");
       if(id!==version)return;
       if(result.account?.username!==account.username || result.account?.expires!==account.expires)return home();
     }
     if(!account&&!phone&&screen!=="home"){await api("info",{deviceKey})}
-    if(screen==="home"&&!document.querySelector("dialog[open]")){
+    if(screen==="home"){
       const fresh=await api("info",{deviceKey});
-      if(id===version && fresh.modified!==info.modified)return home();
+      if(id===version && !dialog.open && fresh.modified!==info.modified)return home();
     }
   }catch{if(screen==="admin"&&id===version)home()}
   finally{polling=false}
@@ -468,15 +562,3 @@ document.addEventListener("visibilitychange",async()=>{
 });
 window.addEventListener("pageshow",e=>{if(e.persisted)home()});
 home();
-
-
-
-
-
-
-
-
-
-
-
-
