@@ -73,6 +73,7 @@ function submit(form,fn){
 }
 app.innerHTML=`<header></header><main tabindex="-1"></main><div id="toast" hidden role="status"></div><dialog></dialog>`;
 const main=$("main"), dialog=$("dialog");
+if(!phone)import("./keyboard.js");
 function modal(title,body){
   dialog.innerHTML=`<div class="bar"><h2>${esc(title)}</h2><button class="icon" aria-label="닫기" id="close">${icon("x")}</button></div>${body}`;
   set("close",()=>dialog.close());dialog.showModal();
@@ -174,7 +175,7 @@ async function home(){
       }
     }
     if(account&&account.role!=="kiosk"){
-      const {manage}=await import("./manage.js?v=4");
+      const {manage}=await import("./manage.js?v=6");
       if(id!==version)return;
       return await manage({staff,account,draw,main,submit,notice,modal,dialog,confirmAction,$,set,esc,icon,roles,home,station:info.station});
     }
@@ -219,12 +220,12 @@ function searchSchools(){
     const msg=e.data;
     if(msg?.type==="schoolReady"){
       clearTimeout(timeout);$("#schoolError").hidden=true;
-      frame.contentWindow.postMessage({type:"schoolStart",query:field.value.trim().slice(0,40),theme:root.dataset.theme},origin);
+      frame.contentWindow.postMessage({type:"schoolStart",keyboard:!phone&&root.classList.contains("immersive"),query:field.value.trim().slice(0,40),theme:root.dataset.theme},origin);
     }
     if(msg?.type==="schoolActive")activity=Date.now();
     if(msg?.type==="schoolClose")dialog.close();
     if(msg?.type==="schoolPicked" && typeof msg.name==="string" && msg.name.length<=60){
-      field.value=msg.name;dialog.close();$("#grade").focus();
+      field.value=msg.name;dialog.close();if(!root.classList.contains("immersive"))$("#grade").focus();
     }
   }
   window.addEventListener("message",receive);
@@ -250,7 +251,7 @@ function register(){
         <button type="button" id="readVisitor">QR 스캔</button></div>
       <p class="minor">기록을 한 번만 옮길 수 있습니다. 옮긴 뒤에는 이 휴대폰에서 이어서 참여하세요.</p>
     </div>`:""}
-    <details><summary>개인정보 수집 및 이용 안내</summary><p>공대 부스는 참가자 확인과 채점, 순위 조회를 위해 학교, 학년, 반, 번호, 이름, 참가번호, 답안과 정오, 전시물 방문 기록, 참여 시각과 경로를 저장합니다. 등록 7일 후 첫 서버 요청 시 삭제합니다. 학교 검색 시 학교명만 나이스 조회에 사용합니다. 휴대폰에는 복원용 임의 키가 저장됩니다. 등록을 원하지 않거나 조기 삭제가 필요하면 부스에 문의하세요. 만 14세 미만은 보호자와 부스에 문의하세요.</p></details>
+    <details><summary>개인정보 수집 및 이용 안내</summary><p>공대 부스는 참가자 확인과 채점, 순위 조회를 위해 학교, 학년, 반, 번호, 이름, 참가번호, 답안과 정오, 전시물 방문 기록, 종이비행기 이벤트 기록, 참여 시각과 경로를 저장합니다. 등록 7일 후 첫 서버 요청 시 삭제합니다. 학교 검색 시 학교명만 나이스 조회에 사용합니다. 휴대폰에는 복원용 임의 키가 저장됩니다. 등록을 원하지 않거나 조기 삭제가 필요하면 부스에 문의하세요. 만 14세 미만은 보호자와 부스에 문의하세요.</p></details>
     <p role="alert"></p><button class="primary wide" type="submit">동의하고 시작하기</button></form>`);
   for(const input of main.querySelectorAll('input[inputmode="numeric"]')){
     const clean=()=>{input.value=input.value.normalize("NFKC").replace(/\D/g,"").slice(0,input.maxLength)};
@@ -302,6 +303,42 @@ async function visit(tag){
   }catch(e){if(id!==version)return;notice(e.message)}
   if(state.locked)missions();else question();
 }
+function flightButton(){
+  if(!phone||info.flightMode==="off")return "";
+  const time=info.flightMode==="time",value=time?state.flightTime:state.flightDistance;
+  return `<button type="button" id="plane" class="flight wide"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 12 30 3 20 29 14 19 2 12ZM14 19 30 3 10 16 9 24 14 19"/></svg>
+    <span>실외 · 종이비행기<small>${value?"내 기록 "+(value/100).toFixed(2)+(time?"초":"m"):"관리자에게 내 QR 보여주기"}</small></span><b>›</b></button>`;
+}
+function bindFlight(){
+  const visitor=state.visitor;
+  set("plane",async()=>{
+    modal("종이비행기 이벤트",`<section class="flightCard center"><div class="demo" aria-hidden="true"><span>▦</span><b>▣</b></div>
+      <h3>관리자에게 아래 QR을 보여 주세요.</h3>
+      <p>실외에서 종이비행기를 접어 날리고 ${info.flightMode==="time"?"비행 시간을":"비행 거리를"} 기록하세요.</p>
+      <canvas class="qr" id="flightQR" aria-label="종이비행기 참가 QR"></canvas><p>참가번호 ${esc(visitor)}</p>
+      <p id="flightValue" role="status"></p></section>`);
+    const box=$("#flightValue");
+    let busy=false;
+    async function refresh(){
+      if(!box.isConnected||busy)return;
+      busy=true;
+      try{
+        const [current,result]=await Promise.all([api("info"),api("resume",{ticket:savedTicket()||ticket,source})]);
+        if(!box.isConnected)return;
+        if(current.flightMode!==info.flightMode){dialog.close();return home()}
+        const time=current.flightMode==="time",value=time?result.flightTime:result.flightDistance;
+        if(value){
+          box.textContent="내 기록 · "+(value/100).toFixed(2)+(time?"초":"m");
+          if($("#plane small"))$("#plane small").textContent=box.textContent;
+        }
+      }catch{box.textContent="기록을 확인할 수 없습니다."}finally{busy=false}
+    }
+    const timer=setInterval(refresh,5000);
+    dialog.addEventListener("close",()=>clearInterval(timer),{once:true});
+    refresh();
+    try{await paint($("#flightQR"),"GDQ1-"+visitor)}catch{box.textContent="참가번호로 조회하세요."}
+  });
+}
 function missions(){
   const done=state.missions.filter(m=>m.done).length;
   draw("missions",`<section class="panel">
@@ -309,7 +346,9 @@ function missions(){
     <progress value="${done}" max="${state.missions.length}"></progress>
     <div id="missionPlan"></div>
     <button id="visit" class="wide primary">${icon("qr")}전시물 QR 스캔</button>
+    ${flightButton()}
     <div class="bar add"><small>참가번호 ${esc(state.visitor)}</small><button id="signout" class="quiet">로그아웃</button></div></section>`);
+  bindFlight();
   floor($("#missionPlan"),state.missions,{progress:true,scan:()=>scanMission()});
   set("signout",()=>confirmAction("로그아웃할까요?","이 기기에서 이어서 참여할 수 없게 됩니다.","로그아웃",()=>{remember(null);home()}));
   set("visit",()=>scanMission());
@@ -383,8 +422,10 @@ function finish(){
     <div class="marks">${state.marks.map((x,i)=>`<span class="${x?"yes":"no"}">${i+1}번 ${x?"정답":"오답"}</span>`).join("")}</div>
     <canvas id="badge" aria-label="결과 조회용 QR 코드"></canvas>
     <p class="serial">참가번호 <b>${esc(visitor)}</b></p>
+    ${flightButton()}
     <button class="primary wide" id="done">${phone?"로그아웃":"처음으로"}</button>
     ${phone?"":'<p class="minor" id="countdown">30초 후 자동 종료</p>'}</section>`);
+  bindFlight();
   const canvas=$("#badge");
   paint(canvas,"GDQ1-"+visitor).catch(()=>{canvas.hidden=true});
   reset();set("done",()=>phone?confirmAction("로그아웃할까요?","이 기기에서 참가번호와 결과를 다시 열 수 없게 됩니다.","로그아웃",()=>{remember(null);home()}):home());
@@ -427,6 +468,9 @@ document.addEventListener("visibilitychange",async()=>{
 });
 window.addEventListener("pageshow",e=>{if(e.persisted)home()});
 home();
+
+
+
 
 
 

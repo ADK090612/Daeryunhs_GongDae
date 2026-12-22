@@ -44,7 +44,11 @@ for(const event of ["input","pointerdown"])document.addEventListener(event,()=>s
 window.addEventListener("message",e=>{
   if(e.source!==parent||!targets.includes(e.origin)||e.data?.type!=="schoolStart")return;
   target=e.origin;
+  const custom=e.data.keyboard&&target===targets[0];
+  document.documentElement.classList.toggle("immersive",!!custom);
+  if(custom)import("./keyboard.js");
   document.documentElement.dataset.theme=e.data.theme==="dark"?"dark":"light";
-  query.value=String(e.data.query||"").slice(0,40);query.focus();search();
+  query.value=String(e.data.query||"").slice(0,40);if(!custom)query.focus();search();
 });
 if(parent!==window)for(const origin of targets)parent.postMessage({type:"schoolReady"},origin);
+
