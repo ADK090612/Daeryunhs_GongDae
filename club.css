@@ -1,0 +1,55 @@
+.club{--edge:clamp(22px,6vw,112px);--head:64px;background:var(--paper)}
+[data-theme=dark] .club{--paper:#101011;--sheet:#1f1f22}
+.club header{position:sticky;top:0;z-index:6}
+.club .mast,.club main,.end{width:min(1352px,100% - 2*var(--edge));margin:auto}
+.club .brand{gap:14px}.club .brand a{font-size:1.32rem}.club .brand span{font-size:1rem;padding-left:14px}
+.club nav{display:flex;height:100%;gap:clamp(16px,2.2vw,41px)}
+.club nav a{font-size:.96rem;letter-spacing:-.03em;font-weight:540;display:flex;align-items:center;color:var(--text);border-block:2px solid transparent}
+.club nav [aria-current]{font-weight:660;color:var(--ink);border-bottom-color:currentColor}
+.club main{display:block;padding:0}.club #menu{display:none}.club #theme{font-size:.95rem}
+#intro{display:grid;align-items:center;grid-template-columns:47% 48%;justify-content:space-between;padding:clamp(55px,6vw,102px) 0}
+.headline .byline{font-size:clamp(1rem,1.22vw,1.24rem);font-weight:620;letter-spacing:-.035em}
+.headline h1{font-size:clamp(2.6rem,4.7vw,5rem);line-height:1.16;margin:.28em 0 .48em -.04em;font-weight:725}
+.cta,.contact-links,.metrics,.end,.phone-row,.modal-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.cta .button,.end button,.modal-actions a{border-radius:99px;padding:.9rem 1.5rem;min-height:54px;font-size:1.06rem}
+.metrics{margin:clamp(32px,3.6vw,58px) 0 0;gap:0}
+.metrics div+div{border-left:1px solid var(--thin);padding-left:30px;margin-left:30px}
+.metrics dt{color:var(--muted);font-weight:535;font-size:1rem}
+.metrics dd{margin:6px 0 0;font-size:clamp(1.65rem,2.2vw,2.6rem);font-weight:685;letter-spacing:-.046em;line-height:1.1}
+.metrics small{font-size:.64em;margin-left:.1em;font-weight:560}
+.guide{border-radius:26px;background:var(--sheet);padding:clamp(20px,2.5vw,42px)}
+.guide h2{font-size:clamp(1.55rem,2.05vw,2.4rem)}.guide #details{border-radius:100px;background:var(--paper);font-size:.96rem;min-height:44px}
+#clubMap .plan{margin-bottom:4px;--paper:var(--sheet);--track:var(--thin)}
+#clubMap .pin{background:var(--ink);color:var(--paper)}
+.chapter{border-top:1px solid var(--thin);padding:clamp(44px,5vw,80px) 0}
+.chapter h2{font-size:clamp(2rem,3.25vw,3.1rem);margin-bottom:clamp(22px,2.2vw,36px)}
+.chapter h3{font-size:clamp(1.32rem,1.6vw,1.65rem);margin-bottom:16px}
+.chapter li,.chapter p{font-weight:465;color:var(--text);font-size:clamp(1.03rem,1.28vw,1.24rem);line-height:1.63}
+.chapter li+li{margin-top:8px}.chapter ul{padding-left:1.2rem}
+#history ul,#advantages ul{padding:0;list-style:none}
+#history li{display:grid;grid-template-columns:clamp(130px,18vw,230px) 1fr;border-top:1px solid var(--line);padding:20px 0;margin:0}
+#history strong{color:var(--ink);font-weight:660}
+.features{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+#department .features{grid-template-columns:1fr 1fr}
+#department .card{background:var(--sheet);padding:clamp(22px,2.5vw,42px);border-radius:24px}
+#projects .card,#plan .card{border-top:2px solid var(--ink);padding:24px 0 0}
+.projlink{display:inline-flex;padding:9px 17px;margin:12px 6px 0 0;background:var(--sheet);font-size:.975rem;font-weight:600;border-radius:40px}
+#advantages .features{display:block}#advantages ul{display:flex;flex-wrap:wrap;gap:12px 1.8em}#advantages li{margin:0}
+.end{justify-content:space-between;padding:48px 0;gap:28px}footer{background:#101011;color:#fff;border-top:1px solid #fff2}
+.end p{color:#ccc}.end button{background:#fff;color:#101011;min-height:44px;font-size:1rem}
+.contact-links{gap:22px}.contact-info{margin:20px 0;font-size:1.12rem}
+.phone-row{margin:15px 0}.phone-row button{min-height:42px}.modal-actions a{flex:1;font-size:1rem;padding:12px}
+@media(max-width:1090px){
+  .club #menu{display:flex}.club nav{display:none}.club nav.open{display:grid;grid-template-columns:repeat(2,1fr);height:auto;gap:5px;position:absolute;right:var(--edge);top:calc(100% + 10px);padding:12px;background:var(--paper);border:1px solid var(--thin);border-radius:18px;box-shadow:0 12px 30px #0002}
+  .club nav a{padding:10px 15px;font-size:1rem}.features{gap:16px}
+}
+@media(max-width:790px){
+ #intro{grid-template-columns:1fr;gap:36px;padding:42px 0}.headline h1{font-size:clamp(2.65rem,8.4vw,4.5rem)}
+ .guide{padding:20px}.metrics{margin-top:28px}.cta .button{font-size:1rem;padding:12px 18px}
+ .features,#department .features{grid-template-columns:1fr;gap:25px}
+ #history li{grid-template-columns:1fr;gap:5px;padding:16px 0}.contact-links{gap:18px;font-size:.95rem}
+ #projects .card,#plan .card{border-top:1px solid var(--thin);padding:18px 0 0}
+}
+@media(max-width:490px){.club .brand span{display:none}.club{--edge:18px}.club .mast{gap:5px}.cta{gap:9px}.guide{padding:16px}.headline h1{font-size:11vw}.guide #details{font-size:.93rem;padding:10px 15px}.club #theme{font-size:.92rem}}
+
+
